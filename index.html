@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizador de Mesas - Cristina e Ussumane</title>
+<style>
+*{box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif}
+body{margin:0;padding:20px;background:#f7f5f0;text-align:center;color:#444}
+.brand-title{color:#b89759;font-size:32px;font-weight:bold;letter-spacing:2px;margin:10px;text-transform:uppercase}
+h1{color:#555;font-size:17px;font-weight:normal;margin:0 0 20px}
+.search-container{width:100%;max-width:500px;margin:0 auto 20px}
+.search-input{width:100%;padding:15px 20px;border:2px solid #b89759;border-radius:30px;font-size:16px;outline:none;background:white}
+.search-input:focus{box-shadow:0 0 12px #b8975966}
+.status{min-height:25px;margin-top:10px;font-weight:bold}
+.map-wrapper{position:relative;width:100%;max-width:1280px;margin:auto;overflow:hidden;border-radius:12px;box-shadow:0 8px 25px #0003}
+.map-image{width:100%;height:auto;display:block}
+#marcadores{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;width:4.5%;height:6.5%;transform:translate(-50%,-50%);border:2px solid transparent;border-radius:8px;opacity:0;z-index:5}
+.pin.active{opacity:1;border-color:#ff1010;background:rgba(255,0,0,.32);box-shadow:0 0 18px 6px rgba(255,0,0,.8);animation:pulse .7s infinite alternate}
+@keyframes pulse{from{scale:1}to{scale:1.12}}
+@media(max-width:600px){body{padding:10px}.brand-title{font-size:22px}h1{font-size:14px}.search-input{font-size:14px}.pin{border-width:2px}}
+</style>
+</head>
+<body>
+
+<div class="brand-title">Cristina e Ussumane</div>
+<h1>Localizador de Mesas</h1>
+
+<div class="search-container">
+<input type="text" id="searchInput"
+class="search-input"
+placeholder="Digite o número da mesa..."
+list="sugestoes" autocomplete="off">
+
+<datalist id="sugestoes"></datalist>
+<div id="statusMessage" class="status"></div>
+</div>
+
+<div class="map-wrapper">
+<img src="img-2.jpeg" class="map-image"
+alt="Mapa 3D das mesas">
+<div id="marcadores"></div>
+</div>
+
+<script>
+const searchInput=document.getElementById("searchInput");
+const statusMessage=document.getElementById("statusMessage");
+const marcadores=document.getElementById("marcadores");
+const datalist=document.getElementById("sugestoes");
+
+/* COORDENADAS DO MAPA ORIGINAL 1280 x 720 */
+
+const mesas=[
+[23,80,155],
+[17,152,120],[19,150,190],
+[13,246,145],
+[7,331,120],[9,327,190],
+[5,414,155],
+[1,497,129],[3,496,198],
+
+[2,783,130],[4,783,198],
+[6,871,165],
+[8,962,130],[10,963,198],
+[14,1040,155],
+[18,1123,130],[20,1125,198],
+[24,1202,174],
+
+[21,139,300],[15,293,300],[11,448,300],
+[12,848,300],[16,1005,300],[22,1163,300],
+
+[37,86,459],[35,151,496],
+[33,246,459],
+[29,325,424],[31,325,509],
+[27,432,459],
+
+[25,800,485],[26,869,485],
+[28,945,438],[30,945,516],
+[32,1024,485],
+[34,1113,438],[36,1115,516],
+[38,1207,485]
+];
+
+const larguraOriginal=1280;
+const alturaOriginal=720;
+
+/* CRIAR INDICADORES */
+
+mesas.forEach(([numero,x,y],indice)=>{
+const pin=document.createElement("div");
+
+pin.className="pin";
+pin.dataset.numero=numero;
+pin.id="mesa-"+numero+"-"+indice;
+
+pin.style.left=(x/larguraOriginal*100)+"%";
+pin.style.top=(y/alturaOriginal*100)+"%";
+
+marcadores.appendChild(pin);
+});
+
+/* SUGESTÕES DE PESQUISA */
+
+[...new Set(mesas.map(m=>m[0]))]
+.sort((a,b)=>a-b)
+.forEach(numero=>{
+const option=document.createElement("option");
+option.value="Mesa "+numero;
+datalist.appendChild(option);
+});
+
+/* NORMALIZAR TEXTO */
+
+function normalizar(texto){
+return texto.toLowerCase()
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"")
+.replace(/^mesa\s*/i,"")
+.replace(/\s/g,"")
+.trim();
+}
+
+/* PESQUISAR MESA */
+
+function pesquisarMesa(){
+
+const pesquisa=normalizar(searchInput.value);
+
+document.querySelectorAll(".pin").forEach(pin=>{
+pin.classList.remove("active");
+});
+
+statusMessage.textContent="";
+
+if(pesquisa==="")return;
+
+if(!/^\d+$/.test(pesquisa)){
+statusMessage.style.color="#d9534f";
+statusMessage.textContent="Digite apenas o número da mesa.";
+return;
+}
+
+const numero=Number(pesquisa);
+
+const encontradas=document.querySelectorAll(
+'.pin[data-numero="'+numero+'"]'
+);
+
+if(encontradas.length===0){
+statusMessage.style.color="#d9534f";
+statusMessage.textContent="Mesa não encontrada no mapa.";
+return;
+}
+
+encontradas.forEach(pin=>{
+pin.classList.add("active");
+});
+
+statusMessage.style.color="#198754";
+statusMessage.textContent=
+"Mesa "+numero+" localizada com sucesso!";
+}
+
+/* EVENTOS */
+
+searchInput.addEventListener("input",pesquisarMesa);
+searchInput.addEventListener("change",pesquisarMesa);
+
+</script>
+</body>
+</html>

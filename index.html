@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -8,6 +7,7 @@
 <style>
 *{box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif}
 body{margin:0;padding:20px;background:#f7f5f0;text-align:center;color:#444}
+body.locked{overflow:hidden}
 .brand-title{color:#b89759;font-size:32px;font-weight:bold;letter-spacing:2px;margin:10px;text-transform:uppercase}
 h1{color:#555;font-size:17px;font-weight:normal;margin:0 0 20px}
 .search-container{width:100%;max-width:500px;margin:0 auto 20px}
@@ -20,10 +20,39 @@ h1{color:#555;font-size:17px;font-weight:normal;margin:0 0 20px}
 .pin{position:absolute;width:4.5%;height:6.5%;transform:translate(-50%,-50%);border:2px solid transparent;border-radius:8px;opacity:0;z-index:5}
 .pin.active{opacity:1;border-color:#ff1010;background:rgba(255,0,0,.32);box-shadow:0 0 18px 6px rgba(255,0,0,.8);animation:pulse .7s infinite alternate}
 @keyframes pulse{from{scale:1}to{scale:1.12}}
+
+/* Tela de bloqueio */
+.lock-screen{position:fixed;inset:0;z-index:100;background:#f7f5f0;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-screen.hidden{display:none}
+.lock-card{width:100%;max-width:380px;background:#fff;border:1px solid #e5dcc8;border-radius:16px;padding:28px 24px;box-shadow:0 12px 30px rgba(0,0,0,.1)}
+.lock-badge{display:inline-block;background:#f7f2e6;color:#9a7b3f;font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:20px;margin-bottom:10px}
+.lock-card .brand-title{font-size:26px;margin:4px 0}
+.lock-sub{color:#666;font-size:14px;margin:0 0 18px}
+.lock-input{width:100%;padding:13px 18px;border:2px solid #b89759;border-radius:30px;font-size:16px;outline:none;text-align:center;background:#fff}
+.lock-input:focus{box-shadow:0 0 12px #b8975966}
+.lock-btn{width:100%;margin-top:12px;padding:13px 20px;border:none;border-radius:30px;background:#b89759;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;letter-spacing:.5px}
+.lock-btn:hover{background:#a38348}
+.lock-err{min-height:20px;margin:10px 0 0;color:#d9534f;font-size:13px;font-weight:bold}
+.lock-footer-btn{margin-top:16px;padding:8px 16px;border:1px solid #b89759;border-radius:20px;background:transparent;color:#9a7b3f;font-size:13px;cursor:pointer}
+.lock-footer-btn:hover{background:#b8975918}
+
 @media(max-width:600px){body{padding:10px}.brand-title{font-size:22px}h1{font-size:14px}.search-input{font-size:14px}.pin{border-width:2px}}
 </style>
 </head>
-<body>
+<body class="locked">
+
+<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockBrand">
+  <div class="lock-card">
+    <span class="lock-badge">Acesso restrito</span>
+    <div class="brand-title" id="lockBrand">Cristina e Ussumane</div>
+    <p class="lock-sub">Digite o código de acesso para abrir o mapa de mesas.</p>
+    <form id="lockForm">
+      <input type="password" id="lockCode" class="lock-input" placeholder="Digite o código..." autocomplete="current-password" required autofocus>
+      <p class="lock-err" id="lockError" role="alert"></p>
+      <button type="submit" class="lock-btn">Desbloquear</button>
+    </form>
+  </div>
+</div>
 
 <div class="brand-title">Marlene e Igor</div>
 <h1>Localizador de Mesas</h1>
@@ -44,7 +73,56 @@ alt="Mapa 3D das mesas">
 <div id="marcadores"></div>
 </div>
 
+<div>
+<button type="button" id="lockButton" class="lock-footer-btn">Bloquear ecrã</button>
+</div>
+
 <script>
+const CODIGO_ACESSO = "ACJ2026";
+const CHAVE_DESBLOQUEIO = "mapa-mesas-acj2026-unlocked";
+
+const lockScreen = document.getElementById("lockScreen");
+const lockForm = document.getElementById("lockForm");
+const lockCode = document.getElementById("lockCode");
+const lockError = document.getElementById("lockError");
+const lockButton = document.getElementById("lockButton");
+
+function atualizarBloqueio(bloqueado) {
+  if (bloqueado) {
+    try { sessionStorage.removeItem(CHAVE_DESBLOQUEIO); } catch (e) {}
+    document.body.classList.add("locked");
+    lockScreen.classList.remove("hidden");
+    lockCode.value = "";
+    lockError.textContent = "";
+    setTimeout(() => lockCode.focus(), 50);
+  } else {
+    try { sessionStorage.setItem(CHAVE_DESBLOQUEIO, "1"); } catch (e) {}
+    document.body.classList.remove("locked");
+    lockScreen.classList.add("hidden");
+    lockError.textContent = "";
+    setTimeout(() => document.getElementById("searchInput").focus(), 50);
+  }
+}
+
+lockForm.addEventListener("submit", function(e) {
+  e.preventDefault();
+  if (lockCode.value.trim() === CODIGO_ACESSO) {
+    atualizarBloqueio(false);
+  } else {
+    lockError.textContent = "Código incorreto. Tente novamente.";
+    lockCode.select();
+    lockCode.focus();
+  }
+});
+
+lockButton.addEventListener("click", function() {
+  atualizarBloqueio(true);
+});
+
+let jaDesbloqueado = false;
+try { jaDesbloqueado = sessionStorage.getItem(CHAVE_DESBLOQUEIO) === "1"; } catch (e) {}
+atualizarBloqueio(!jaDesbloqueado);
+
 const searchInput=document.getElementById("searchInput");
 const statusMessage=document.getElementById("statusMessage");
 const marcadores=document.getElementById("marcadores");
